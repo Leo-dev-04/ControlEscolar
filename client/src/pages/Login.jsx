@@ -415,7 +415,7 @@ function Login() {
 
             {/* Logo */}
             <div className="lr-logo">
-              <img src="/logoNexis.jpg" alt="Logo Nexis" />
+              <img src="/logoNexis.jpg?v=2" alt="Logo Nexis" />
             </div>
 
             <h2 className="lr-card-title">Bienvenido</h2>
