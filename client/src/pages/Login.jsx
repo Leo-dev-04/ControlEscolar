@@ -166,9 +166,10 @@ const styles = `
     border: 2px solid #e2e8f0;
   }
   .lr-logo img {
-    width: 76px;
-    height: 76px;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: multiply;
   }
 
   .lr-card-title {
