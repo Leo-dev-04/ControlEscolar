@@ -157,7 +157,7 @@ const styles = `
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 80px; height: 80px;
+    width: 100px; height: 100px;
     background: #fff;
     border-radius: 50%;
     margin: 0 auto 1.1rem;
@@ -166,8 +166,8 @@ const styles = `
     border: 2px solid #e2e8f0;
   }
   .lr-logo img {
-    width: 60px;
-    height: 60px;
+    width: 76px;
+    height: 76px;
     object-fit: contain;
   }
 
@@ -415,7 +415,7 @@ function Login() {
 
             {/* Logo */}
             <div className="lr-logo">
-              <img src="/logo.jpg?v=2" alt="Logo Nexis" />
+              <img src="/logoNexis.jpg" alt="Logo Nexis" />
             </div>
 
             <h2 className="lr-card-title">Bienvenido</h2>
