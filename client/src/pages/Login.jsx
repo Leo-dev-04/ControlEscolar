@@ -157,11 +157,18 @@ const styles = `
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 56px; height: 56px;
-    background: linear-gradient(135deg, #1e40af, #2563eb);
-    border-radius: 14px;
+    width: 80px; height: 80px;
+    background: #fff;
+    border-radius: 50%;
     margin: 0 auto 1.1rem;
-    box-shadow: 0 6px 18px rgba(37,99,235,0.38);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+    overflow: hidden;
+    border: 2px solid #e2e8f0;
+  }
+  .lr-logo img {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
   }
 
   .lr-card-title {
@@ -408,10 +415,7 @@ function Login() {
 
             {/* Logo */}
             <div className="lr-logo">
-              <svg width="26" height="26" fill="none" stroke="#fff" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
+              <img src="/logo.jpg?v=2" alt="Logo Nexis" />
             </div>
 
             <h2 className="lr-card-title">Bienvenido</h2>
@@ -467,9 +471,9 @@ function Login() {
                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                   </span>
-                  <button 
-                    type="button" 
-                    className="lr-toggle" 
+                  <button
+                    type="button"
+                    className="lr-toggle"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     tabIndex="-1"
