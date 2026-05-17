@@ -47,15 +47,15 @@ Sistema profesional de gestión escolar para educación primaria con seguridad e
 
 ```bash
 # 1. Clonar e instalar dependencias
-cdserver
+cd server
 npm install
 
 # 2. Configurar variables de entorno
 cp .env.example .env
 # Editar .env y configurar JWT_SECRET, DB_*, SMTP_*
 
-# 3. Crear base de datos
-mysql -u root -p < setup-database.sql
+# 3. Crear base de datos manualmente en MySQL
+# Consulta el archivo .env.example para los nombres de tablas
 
 # 4. Iniciar servidor
 npm run dev
@@ -68,9 +68,7 @@ npm run dev
 
 ## 📚 Documentación
 
-- [Guía de Instalación Completa](../../.gemini/antigravity/brain/68b41684-ceea-4aed-a1f6-81a1bb65abfd/guia_instalacion.md)
-- [Análisis del Sistema](../../.gemini/antigravity/brain/68b41684-ceea-4aed-a1f6-81a1bb65abfd/analisis_del_sistema.md)
-- [Plan de Implementación](../../.gemini/antigravity/brain/68b41684-ceea-4aed-a1f6-81a1bb65abfd/implementation_plan.md)
+Consulta el archivo `.env.example` en `/server` para ver la configuración completa del sistema.
 
 ## 🔑 Usuarios de Prueba
 
@@ -184,15 +182,12 @@ server/
 ├── routes/                   # Definición de rutas
 ├── services/                 # Lógica de negocio
 │   ├── usuarios.service.js
-│   ├── reportes.service.js
-│   └── email.service.js
+│   └── reportes.service.js
 ├── utils/
 │   ├── logger.js            # Winston logger
 │   ├── apiResponse.js       # Respuestas estandarizadas
 │   └── validators.js        # Validadores reutilizables
 ├── cron/                    # Tareas programadas
-├── scripts/                 # Scripts de utilidad
-├── logs/                    # Archivos de log
 └── server.js               # Punto de entrada
 
 client/
