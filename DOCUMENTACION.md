@@ -1,133 +1,179 @@
-# Documentación del Sistema de Control Escolar
+# 📚 Documentación del Sistema de Control Escolar
 
-El **Sistema de Control Escolar** es una plataforma web integral diseñada para la gestión académica, asistencia, conducta y seguimiento de alumnos, orientada a instituciones de nivel primaria. 
+El **Sistema de Control Escolar** es una plataforma web integral diseñada para la gestión académica, asistencia, tareas, conducta y seguimiento de alumnos en escuelas de nivel primaria.
 
-El sistema está diseñado con una arquitectura cliente-servidor (Frontend en React y Backend en Node.js/Express) e implementa un sistema de control de acceso basado en roles (Director y Maestro).
+Está construido con una arquitectura **cliente-servidor** desacoplada (Frontend en React + Vite, Backend en Node.js + Express, Base de Datos compatible con MySQL) e implementa control de acceso basado en roles (**Director** y **Maestro**).
 
 ---
 
 ## 🏗️ Arquitectura y Tecnologías
 
 ### Frontend (`/client`)
-- **Framework**: React 18 con Vite.
-- **Enrutamiento**: React Router DOM (v6).
-- **Estilos**: Tailwind CSS + CSS puro para ciertos componentes (ej. Login).
-- **Peticiones HTTP**: Axios con interceptores para manejar tokens JWT de forma automática.
-- **Estado Global**: React Context (ej. `AuthContext` para mantener la sesión del usuario).
+- **Framework**: React 18 con Vite 5.
+- **Enrutamiento**: React Router DOM v6 (`client/src/App.jsx`).
+- **Estilos**: Tailwind CSS + CSS personalizado.
+- **Peticiones HTTP**: Axios (`client/src/services/api.js`) con interceptores para adjuntar el token JWT y manejar expiración de sesión.
+- **Estado Global**: React Context (`AuthContext`) con persistencia en `localStorage`.
+- **Soporte SPA**: Configurado con [client/vercel.json](file:///c:/Users/LeoGonz15/Desktop/Sistema%20de%20Control%20Escolar/client/vercel.json) y [client/public/_redirects](file:///c:/Users/LeoGonz15/Desktop/Sistema%20de%20Control%20Escolar/client/public/_redirects) para evitar errores 404 al recargar rutas.
 
 ### Backend (`/server`)
-- **Entorno**: Node.js con Express.
-- **Base de Datos**: MySQL (usando `mysql2` con soporte para promesas).
-- **Autenticación**: JSON Web Tokens (JWT) y encriptación de contraseñas con `bcryptjs`.
-- **Seguridad**: `express-rate-limit` para prevenir ataques de fuerza bruta y `express-validator` para validar las entradas del usuario.
-- **Tareas Programadas**: `node-cron` para la generación automática de reportes.
+- **Entorno**: Node.js + Express (`server/server.js`).
+- **Base de Datos**: MySQL / TiDB Cloud mediante `mysql2` (pool de conexiones con soporte opcional SSL/TLS vía `DB_SSL=true`).
+- **Autenticación y Seguridad**:
+  - `jsonwebtoken` (JWT) + `bcryptjs` para contraseñas.
+  - `express-rate-limit` (protección contra fuerza bruta; configurado con `trust proxy` para proxies inversos como Render/Railway).
+  - `express-validator` para validación de entradas.
+  - CORS restrictivo configurable por `FRONTEND_URL` (acepta múltiples orígenes separados por coma).
+- **Logging**: `winston` (`server/utils/logger.js`), escribiendo en consola (`stdout/stderr`) y en archivos dentro de `server/logs/`.
+- **Tareas Programadas**: `node-cron` (`server/cron/auto-reportes.js`).
 
 ---
 
-## 👥 Roles de Usuario
+## 👥 Roles y Permisos
 
-El sistema divide las responsabilidades en dos roles principales:
+| Rol | Alcance | Módulos accesibles |
+| :--- | :--- | :--- |
+| **Director** | Toda la escuela | Inicio, Alumnos, Asistencia, Tareas, Conducta, Reportes, **Usuarios**, **Grupos**, **Rezago** |
+| **Maestro** | Solo sus grupos asignados | Inicio, Alumnos (de sus grupos), Asistencia, Tareas, Conducta, Reportes |
+| **Público (Padres)** | Sin login (vía Token QR) | Consulta de reporte semanal del alumno (`/reporte/:qrToken`) |
 
-1. **Director (Administrador)**
-   - Acceso total al sistema.
-   - Puede crear, editar y eliminar usuarios (maestros), alumnos y grupos.
-   - Puede ver la información y métricas de **toda la escuela**.
-   - Acceso exclusivo a los módulos de: *Usuarios*, *Grupos* y *Rezago*.
+### Usuarios iniciales (script `init.sql`)
+| Email | Contraseña | Rol |
+| :--- | :--- | :--- |
+| `admin@escuela.com` | `Admin@123` | `director` |
+| `maestro@escuela.com` | `Admin@123` | `maestro` |
 
-2. **Maestro**
-   - Acceso limitado a los **grupos que tiene asignados**.
-   - Puede tomar asistencia, asignar/calificar tareas, y registrar el color de conducta de sus alumnos.
-   - No puede eliminar alumnos ni grupos, ni acceder al panel de administración de usuarios.
-
----
-
-## 🧩 Módulos y Funcionalidades Principales
-
-### 1. Dashboard (Inicio)
-- Muestra un resumen del día y la semana.
-- Métricas rápidas: Total de alumnos, asistencia del día, alumnos con conducta roja en el día, entregas de tareas en la semana, y los últimos reportes generados.
-- Si entra un maestro, solo ve las estadísticas de sus grupos; si entra el director, ve el panorama general de la escuela.
-
-### 2. Gestión de Alumnos y Grupos
-- **Grupos**: Permite organizar a los alumnos por grado y sección (ej. "1° A"). Los grupos son asignados a los maestros.
-- **Alumnos**: Registro de información personal, datos del tutor (nombre, email, teléfono) y generación automática de un **Token QR** único por cada alumno.
-
-### 3. Asistencia Diaria
-- Permite registrar la asistencia por grupo en una fecha específica.
-- Estados posibles: `Presente`, `Falta`, `Retardo`.
-- Permite agregar observaciones específicas para cada alumno en ese día.
-
-### 4. Tareas
-- El maestro puede crear tareas especificando título, descripción y fechas de asignación y entrega.
-- Registro individualizado de si cada alumno entregó o no la tarea, junto con observaciones opcionales.
-
-### 5. Conducta (Semáforo)
-- Sistema basado en colores para registrar el comportamiento diario:
-  - 🟢 **Verde**: Buen comportamiento.
-  - 🟡 **Amarillo**: Precaución / Llamado de atención.
-  - 🔴 **Rojo**: Mal comportamiento.
-- Incluye observaciones detalladas si el alumno recibe un color amarillo o rojo.
-
-### 6. Sistema de Reportes Semanales
-- **Generación Automática (Cron Job)**: El sistema cuenta con una tarea en segundo plano (`/server/cron/auto-reportes.js`) que se ejecuta todos los viernes a las 18:00 hrs.
-- Consolida toda la información de la semana (asistencias, tareas entregadas vs asignadas, semáforo de conducta y observaciones).
-- El sistema puede generar los reportes a demanda (manualmente desde la interfaz) o de forma automática.
-
-### 7. Reporte Público (Consulta para Padres)
-- Los padres de familia pueden consultar el rendimiento de sus hijos mediante un enlace público basado en el **Token QR** del alumno (`/reporte/:qrToken`).
-- Este endpoint no requiere autenticación y muestra un resumen de la semana actual y un historial de las últimas 4 semanas.
-
-### 8. Módulo de Rezago (Solo Director)
-- Analiza los datos de los reportes semanales para identificar automáticamente alumnos en riesgo.
-- **Criterios de rezago**:
-  - Asistencia menor al 40%.
-  - Tareas entregadas menor al 30%.
-  - Conducta roja en más del 30% de los días.
-- Permite al director focalizar esfuerzos en los alumnos que necesitan mayor atención.
+> **Recomendación**: Cambiar estas contraseñas en producción inmediatamente después del primer acceso.
 
 ---
 
-## 📁 Estructura del Código
+## 🧩 Módulos y Vistas del Sistema
 
-### Backend (`/server`)
-- `server.js`: Punto de entrada principal. Configura Express, middlewares globales (CORS, body parser, rate limiters) y monta las rutas.
-- `/config/`: Configuraciones de la Base de Datos (`database.js`), validación de variables de entorno (`env.validator.js`) y constantes globales de la app (`constants.js`).
-- `/controllers/`: Lógica de negocio de la API. Aquí se procesan las peticiones (`req`) y se envían las respuestas (`res`). Ejemplo: `alumnos.controller.js`, `auth.controller.js`.
-- `/middlewares/`:
-  - `auth.middleware.js`: Verifica tokens JWT y restringe acceso por roles.
-  - `errorHandler.middleware.js`: Captura y estandariza errores que ocurren en la aplicación.
-  - `rateLimiter.middleware.js`: Limita la cantidad de peticiones para evitar spam.
-  - `validation.middleware.js`: Intercepta y devuelve errores si el body de la petición no cumple con las reglas.
-- `/models/`: Contiene la capa de abstracción de datos para entidades complejas, principalmente `Alumno.model.js` (para consultas paginadas y filtros).
-- `/routes/`: Define los endpoints HTTP de la API y vincula validadores, middlewares de seguridad y controladores.
-- `/services/`: Lógica pesada o compartida que no pertenece directamente a un controlador (ej. generación del consolidado semanal en `reportes.service.js`).
-- `/utils/`: Utilidades generales como el estandarizador de respuestas (`apiResponse.js`), validadores (`validators.js`) y el sistema de logs con Winston (`logger.js`).
-- `/cron/`: Contiene los scripts que se ejecutan automáticamente por tiempo.
-
-### Frontend (`/client/src`)
-- `main.jsx` & `App.jsx`: Puntos de entrada. Definen el enrutador principal y envuelven la app con el `AuthProvider`.
-- `/components/`: Componentes reutilizables de UI (Layout principal, Navbar, Sidebar, Modales, `ProtectedRoute` para rutas privadas).
-- `/pages/`: Las vistas principales de la aplicación (`Login.jsx`, `Home.jsx`, `Alumnos.jsx`, `AsistenciaDiaria.jsx`, etc.).
-- `/context/`: Contiene `AuthContext.jsx`, que gestiona el estado del usuario logueado en la memoria de la aplicación de React y persiste la sesión usando `localStorage`.
-- `/services/`: Archivos para comunicarse con el Backend. `api.js` configura Axios para inyectar automáticamente el Token JWT en cada petición.
+1. **Inicio / Dashboard (`/`, `Home.jsx`)**: Métricas del día y de la semana (total de alumnos, asistencias, alertas de conducta roja, entregas de tareas y reportes recientes).
+2. **Alumnos (`/alumnos`, `Alumnos.jsx`)**: Alta, edición y baja lógica de alumnos con datos del tutor y generación de **Token QR** único.
+3. **Grupos (`/grupos`, `Grupos.jsx` — Solo Director)**: Gestión de grados/secciones y asignación de maestros.
+4. **Usuarios (`/usuarios`, `Usuarios.jsx` — Solo Director)**: Administración de cuentas de directores y maestros.
+5. **Asistencia Diaria (`/asistencia`, `AsistenciaDiaria.jsx`)**: Registro diario por grupo (`presente`, `falta`, `retardo`) con observaciones y transacciones SQL.
+6. **Tareas (`/tareas`, `Tareas.jsx`)**: Creación de tareas por grupo y registro de entregas por alumno.
+7. **Conducta (`/conducta`, `Conducta.jsx`)**: Semáforo diario (`verde`, `amarillo`, `rojo`) con observaciones.
+8. **Reportes Semanales (`/reportes`, `Reportes.jsx`)**: Generación manual o automática (viernes 18:00 vía cron) del consolidado semanal.
+9. **Rezago (`/rezago`, `Rezago.jsx` — Solo Director)**: Detección y seguimiento de alumnos en riesgo académico/conductual (niveles `bajo`, `medio`, `alto`).
+10. **Reporte Público (`/reporte/:qrToken`, `ReportePublico.jsx`)**: Vista pública para padres/tutores accesible mediante código QR.
 
 ---
 
-## ⚙️ Flujo de Datos Típico (Ejemplo: Registrar Asistencia)
+## 🗄️ Base de Datos (`control_escolar_db`)
 
-1. El Maestro entra a la vista `/asistencia` y selecciona uno de sus grupos y una fecha.
-2. React envía una petición `GET` a través de Axios (inyectando su Token de sesión).
-3. Express recibe la petición. `auth.middleware.js` valida el Token y confirma que el usuario es maestro.
-4. El controlador (`asistencias.controller.js`) usa la base de datos para recuperar la lista de alumnos del grupo.
-5. El servidor responde con un JSON estándar generado por `ApiResponse.js`.
-6. El Maestro llena la lista y le da a Guardar.
-7. Se envía un `POST` al servidor con el array de asistencias.
-8. El controlador inicia una **Transacción en MySQL** (para evitar guardar datos a medias si algo falla), elimina cualquier asistencia previa para ese día, inserta las nuevas y hace *commit*.
+Definida en `server/database/init.sql` e inicializable con `npm run init-db` dentro de `server/`:
+
+- `usuarios`: Cuentas de directores y maestros.
+- `grupos`: Grupos escolares vinculados a un `maestro_id`.
+- `alumnos`: Datos del alumno, tutor y `qr_token` único.
+- `asistencias`: Registro diario por alumno (`uk_alumno_fecha`).
+- `tareas`: Tareas asignadas por grupo.
+- `entregas_tareas`: Estado de entrega por alumno y tarea (`uk_tarea_alumno`).
+- `conducta`: Semáforo diario por alumno (`uk_alumno_fecha`).
+- `reportes_semanales`: Consolidado semanal por alumno y grupo (`uk_grupo_alumno_semana`).
+- `rezago`: Alumnos marcados en riesgo (`bajo`, `medio`, `alto`).
+- `reportes_publicos_log`: Auditoría de accesos a reportes públicos por QR.
 
 ---
 
-## 🔑 Consideraciones de Seguridad
-- **Cifrado de contraseñas**: Todas las contraseñas están hasheadas en base de datos.
-- **JWT**: Las sesiones expiran y el cliente maneja los redireccionamientos si el token caduca.
-- **Inyección SQL**: El backend usa sentencias preparadas de `mysql2` (`?`) para evitar cualquier ataque de inyección SQL.
-- **Rate Limiting**: Existen límites para evitar ataques de fuerza bruta en el Login (`/api/auth/login`).
+## 📡 Endpoints Principales de la API (`/api`)
+
+| Prefijo / Ruta | Archivo de rutas | Acceso |
+| :--- | :--- | :--- |
+| `GET /` | `server.js` | Público (info básica de la API) |
+| `GET /api/health` | `server.js` | Público (estado del servidor) |
+| `GET /api/test-db` | `server.js` | Público (prueba de conexión a BD) |
+| `/api/auth` | `auth.routes.js` | Público (`/login`) y JWT (`/me`, `/refresh`, `/change-password`) |
+| `/api/usuarios` | `usuarios.routes.js` | Director |
+| `/api/grupos` | `grupos.routes.js` | Autenticado / Director según operación |
+| `/api/alumnos` | `alumnos.routes.js` | Autenticado (Director / Maestro) |
+| `/api/asistencias` | `asistencias.routes.js` | Autenticado (Director / Maestro) |
+| `/api/tareas` | `tareas.routes.js` | Autenticado (Director / Maestro) |
+| `/api/conducta` | `conducta.routes.js` | Autenticado (Director / Maestro) |
+| `/api/reportes` | `reportes.routes.js` | Autenticado (Director / Maestro) |
+| `/api/rezago` | `rezago.routes.js` | Director |
+| `/api/reporte` | `reporte-publico.routes.js` | Público (consulta por `qrToken`) |
+| `/api/dashboard` | `dashboard.routes.js` | Autenticado |
+
+---
+
+## 📁 Estructura del Proyecto
+
+```text
+Sistema de Control Escolar/
+├── client/                     # Frontend React + Vite
+│   ├── public/
+│   │   └── _redirects          # Regla SPA para Netlify / Cloudflare Pages
+│   ├── src/
+│   │   ├── components/         # Layout, Navbar, ProtectedRoute, modales
+│   │   ├── context/            # AuthContext
+│   │   ├── pages/              # Vistas principales (Home, Alumnos, Rezago, etc.)
+│   │   ├── services/           # Cliente Axios (api.js)
+│   │   ├── App.jsx             # Definición de rutas
+│   │   └── main.jsx
+│   ├── .env.production
+│   ├── package.json
+│   ├── vercel.json             # Regla SPA para Vercel
+│   └── vite.config.js
+│
+├── server/                     # Backend Node.js + Express
+│   ├── config/                 # database.js, env.validator.js, constants.js
+│   ├── controllers/            # Controladores por módulo
+│   ├── cron/                   # auto-reportes.js
+│   ├── database/               # init.sql, init-db.js
+│   ├── middlewares/            # auth, rateLimiter, errorHandler, validation
+│   ├── models/                 # Alumno.model.js
+│   ├── routes/                 # Definición de endpoints
+│   ├── services/               # Lógica de negocio (reportes, usuarios)
+│   ├── utils/                  # logger.js, apiResponse.js, validators.js
+│   ├── .env.example
+│   ├── package.json
+│   └── server.js
+│
+├── DOCUMENTACION.md
+└── README.md
+```
+
+---
+
+## 💻 Instalación y Ejecución en Local
+
+1. **Base de datos**: Inicia MySQL local y configura `server/.env` tomando como base `server/.env.example`.
+2. **Backend**:
+   ```bash
+   cd server
+   npm install
+   npm run init-db
+   npm run dev
+   ```
+3. **Frontend** (en otra terminal):
+   ```bash
+   cd client
+   npm install
+   npm run dev
+   ```
+   Por defecto el frontend corre en `http://localhost:5173` y el backend en `http://localhost:3000`.
+
+---
+
+## ☁️ Despliegue en Producción (Arquitectura Actual)
+
+El sistema está preparado para operar en tres servicios gratuitos independientes:
+
+| Capa | Servicio | Configuración clave |
+| :--- | :--- | :--- |
+| **Frontend** | **Vercel** | Root Directory: `client` · Build: `npm run build` · Output: `dist` · Variable: `VITE_API_URL=https://controlescolar-03t4.onrender.com/api` |
+| **Backend** | **Render** | Root Directory: `server` · Build: `npm install` · Start: `npm start` · URL: `https://controlescolar-03t4.onrender.com` |
+| **Base de Datos** | **TiDB Cloud Starter** | Compatible con MySQL (puerto `4000`, requiere `DB_SSL=true`) |
+
+### Variables de Entorno en Backend (Producción)
+- `NODE_ENV=production`
+- `DB_HOST`, `DB_PORT` (`4000`), `DB_USER`, `DB_PASSWORD`, `DB_NAME` (`control_escolar_db`)
+- `DB_SSL=true`
+- `JWT_SECRET` (mínimo 32 caracteres)
+- `FRONTEND_URL` (URL exacta del frontend en Vercel, para habilitar CORS)
+
+> **Nota sobre el plan gratuito de Render**: El servicio web se suspende tras 15 minutos sin tráfico; la primera petición después de un periodo de inactividad puede tardar entre 30 y 50 segundos en responder.
