@@ -74,9 +74,8 @@ Consulta el archivo `.env.example` en `/server` para ver la configuración compl
 
 | Email | Contraseña | Rol |
 |-------|------------|-----|
-| admin@escuela.com | admin123 | Admin |
-| ana.garcia@escuela.com | maestra123 | Maestro |
-| carlos.lopez@escuela.com | maestro123 | Maestro |
+| admin@escuela.com | Admin@123 | Director |
+| maestro@escuela.com | Admin@123 | Maestro |
 
 ## 🔐 Autenticación API
 

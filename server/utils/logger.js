@@ -1,8 +1,12 @@
 const winston = require('winston');
+const fs = require('fs');
 const path = require('path');
 
 // Crear directorio de logs si no existe
 const logsDir = path.join(__dirname, '..', 'logs');
+if (!fs.existsSync(logsDir)) {
+    fs.mkdirSync(logsDir, { recursive: true });
+}
 
 // Configurar formato
 const logFormat = winston.format.combine(
@@ -34,14 +38,14 @@ const logger = winston.createLogger({
     ]
 });
 
-// En desarrollo, también mostrar en consola
-if (process.env.NODE_ENV !== 'production') {
-    logger.add(new winston.transports.Console({
-        format: winston.format.combine(
+// Mostrar siempre en consola (necesario para logs en Render / nube)
+logger.add(new winston.transports.Console({
+    format: process.env.NODE_ENV === 'production'
+        ? logFormat
+        : winston.format.combine(
             winston.format.colorize(),
             winston.format.simple()
         )
-    }));
-}
+}));
 
 module.exports = logger;

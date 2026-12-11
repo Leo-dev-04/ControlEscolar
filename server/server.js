@@ -22,9 +22,21 @@ const PORT = process.env.PORT || 3000;
 // Necesario para Railway (proxy inverso) — evita error de express-rate-limit
 app.set('trust proxy', 1);
 
-// CORS configuration - restrictivo
+// CORS configuration - restrictivo (soporta múltiples orígenes separados por coma)
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (allowedOrigins.includes(normalized)) {
+      return callback(null, true);
+    }
+    return callback(new Error('No permitido por CORS'));
+  },
   credentials: true,
   optionsSuccessStatus: 200
 };
@@ -132,7 +144,7 @@ app.listen(PORT, () => {
   logger.info(`🚀 Servidor corriendo en http://localhost:${PORT}`);
   logger.info(`📊 Ambiente: ${process.env.NODE_ENV || 'development'}`);
   logger.info(`🔒 Autenticación: JWT habilitada`);
-  logger.info(`🌐 CORS: ${corsOptions.origin}`);
+  logger.info(`🌐 CORS: ${allowedOrigins.join(', ')}`);
   logger.info('════════════════════════════════════════════════');
 });
 

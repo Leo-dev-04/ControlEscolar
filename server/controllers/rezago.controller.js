@@ -11,7 +11,7 @@ exports.getResumen = async (req, res) => {
     try {
         // Obtener la semana más reciente con reportes
         const [semanaRows] = await db.query(`
-      SELECT MAX(fecha_inicio) AS ultima_semana FROM reportes_semanales
+      SELECT MAX(semana_inicio) AS ultima_semana FROM reportes_semanales
     `);
         const ultimaSemana = semanaRows[0]?.ultima_semana;
 
@@ -28,37 +28,35 @@ exports.getResumen = async (req, res) => {
       SELECT
         r.id                    AS reporte_id,
         r.alumno_id,
-        r.fecha_inicio,
-        r.fecha_fin,
-        r.total_asistencias,
-        r.total_faltas,
-        r.total_retardos,
+        r.semana_inicio,
+        r.semana_fin,
+        r.asistencia_presente,
+        r.asistencia_falta,
+        r.asistencia_retardo,
         r.tareas_entregadas,
-        r.total_tareas,
+        r.tareas_asignadas,
         r.conducta_verde,
         r.conducta_amarillo,
         r.conducta_rojo,
-        r.observaciones_conducta,
-        CONCAT(a.nombre, ' ', a.apellidos) AS alumno_nombre,
-        a.nombre                AS nombre,
-        a.apellidos             AS apellidos,
-        a.email_padre,
-        g.nombre                AS grupo_nombre,
-        g.grado,
-        g.seccion,
-        g.escuela
+        r.observaciones,
+        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS alumno_nombre,
+        a.nombre,
+        a.apellido_paterno,
+        a.apellido_materno,
+        a.tutor_email,
+        g.nombre AS grupo_nombre
       FROM reportes_semanales r
       INNER JOIN alumnos a ON r.alumno_id = a.id
       INNER JOIN grupos g ON a.grupo_id = g.id
-      WHERE r.fecha_inicio = ?
-      ORDER BY g.escuela, g.grado, g.seccion, a.apellidos
+      WHERE r.semana_inicio = ?
+      ORDER BY a.apellido_paterno, a.apellido_materno, a.nombre
     `, [ultimaSemana]);
 
         // Calcular métricas y flags de rezago
         const alumnos = rows.map(r => {
-            const totalDias = (r.total_asistencias || 0) + (r.total_faltas || 0);
-            const pctAsist = totalDias > 0 ? r.total_asistencias / totalDias : 0;
-            const pctTareas = r.total_tareas > 0 ? r.tareas_entregadas / r.total_tareas : 0;
+            const totalDias = (r.asistencia_presente || 0) + (r.asistencia_falta || 0);
+            const pctAsist = totalDias > 0 ? r.asistencia_presente / totalDias : 0;
+            const pctTareas = r.tareas_asignadas > 0 ? r.tareas_entregadas / r.tareas_asignadas : 0;
             const totalConductaDias = (r.conducta_verde || 0) + (r.conducta_amarillo || 0) + (r.conducta_rojo || 0);
             const pctRojos = totalConductaDias > 0 ? r.conducta_rojo / totalConductaDias : 0;
 

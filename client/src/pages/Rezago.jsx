@@ -49,7 +49,6 @@ export default function Rezago() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [busqueda, setBusqueda] = useState('')
-    const [escuela, setEscuela] = useState('todas')
 
     // Redirigir si no es director
     if (usuario?.rol !== 'director') return <Navigate to="/" replace />
@@ -89,18 +88,13 @@ export default function Rezago() {
 
     const { alumnos, resumen, semana } = data
 
-    // Escuelas disponibles
-    const escuelas = ['todas', ...new Set(alumnos.map(a => a.escuela))]
-
     // Filtrar
     const alumnosFiltrados = alumnos.filter(a => {
-        const matchEscuela = escuela === 'todas' || a.escuela === escuela
         const q = busqueda.toLowerCase()
         const matchBusqueda = !q ||
             a.alumno_nombre.toLowerCase().includes(q) ||
-            a.grupo_nombre?.toLowerCase().includes(q) ||
-            a.escuela?.toLowerCase().includes(q)
-        return matchEscuela && matchBusqueda
+            a.grupo_nombre?.toLowerCase().includes(q)
+        return matchBusqueda
     })
 
     const fechaSemana = semana
@@ -180,27 +174,13 @@ export default function Rezago() {
                             </svg>
                             <input
                                 type="text"
-                                placeholder="Buscar por alumno, grupo o escuela..."
+                                placeholder="Buscar por alumno o grupo..."
                                 value={busqueda}
                                 onChange={e => setBusqueda(e.target.value)}
                                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg
                            focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
                             />
                         </div>
-                        {/* Filtro escuela */}
-                        {escuelas.length > 2 && (
-                            <div className="flex gap-1.5 flex-wrap">
-                                {escuelas.map(e => (
-                                    <button key={e} onClick={() => setEscuela(e)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors
-                                ${escuela === e
-                                                ? 'bg-slate-800 text-white'
-                                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
-                                        {e === 'todas' ? 'Todas las escuelas' : e}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
                     </div>
 
                     {/* ── Tabla ───────────────────────────────────────────────── */}
@@ -237,13 +217,12 @@ export default function Rezago() {
                                                         </div>
                                                         <div>
                                                             <p className="font-semibold text-gray-800 leading-tight">{a.alumno_nombre}</p>
-                                                            <p className="text-xs text-gray-400">{a.escuela}</p>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 {/* Grupo */}
                                                 <td className="px-4 py-3.5">
-                                                    <p className="text-gray-700">{a.grado}° {a.grupo_nombre}</p>
+                                                    <p className="text-gray-700">{a.grupo_nombre}</p>
                                                 </td>
                                                 {/* Asistencia */}
                                                 <td className="px-4 py-3.5 text-center">
