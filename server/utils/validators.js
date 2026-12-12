@@ -122,7 +122,7 @@ const grupoValidators = {
             .withMessage('La sección debe tener entre 1 y 10 caracteres'),
 
         body('maestro_id')
-            .optional()
+            .optional({ values: 'null' })
             .isInt({ min: 1 })
             .withMessage('El maestro_id debe ser un número válido'),
 

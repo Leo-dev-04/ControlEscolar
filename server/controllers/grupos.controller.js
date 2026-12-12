@@ -74,7 +74,7 @@ const gruposController = {
       const [result] = await db.query(
         `INSERT INTO grupos (nombre, escuela, grado, seccion, maestro_id, ciclo_escolar)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [nombreGrupo, escuela, grado, seccion, maestro_id || null, ciclo_escolar || '2024-2025']
+        [nombreGrupo, escuela, grado, seccion, maestro_id || null, ciclo_escolar || '2026-2027']
       );
 
       res.json({
@@ -100,7 +100,7 @@ const gruposController = {
         `UPDATE grupos 
          SET nombre = ?, escuela = ?, grado = ?, seccion = ?, maestro_id = ?, ciclo_escolar = ?
          WHERE id = ?`,
-        [nombreGrupo, escuela, grado, seccion, maestro_id, ciclo_escolar, id]
+        [nombreGrupo, escuela, grado, seccion, maestro_id || null, ciclo_escolar || '2026-2027', id]
       );
 
       if (result.affectedRows === 0) {

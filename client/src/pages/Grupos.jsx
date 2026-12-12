@@ -16,7 +16,7 @@ export default function Grupos() {
         grado: '',
         seccion: '',
         maestro_id: '',
-        ciclo_escolar: '2025-2026'
+        ciclo_escolar: '2026-2027'
     })
     const [errores, setErrores] = useState({})
     const [guardando, setGuardando] = useState(false)
@@ -28,13 +28,19 @@ export default function Grupos() {
     const cargarDatos = async () => {
         try {
             setLoading(true)
-            const [gruposRes, maestrosRes] = await Promise.all([
+            const [gruposResult, maestrosResult] = await Promise.allSettled([
                 gruposService.obtenerTodos(),
                 usuariosService.getAll()
             ])
-            setGrupos(gruposRes.data?.data || gruposRes.data || [])
-            const todosUsuarios = maestrosRes.data?.data || maestrosRes.data || []
-            setMaestros(todosUsuarios.filter(u => u.rol === 'maestro' && u.activo))
+            if (gruposResult.status === 'fulfilled') {
+                const gruposRes = gruposResult.value
+                setGrupos(gruposRes.data?.data || gruposRes.data || [])
+            }
+            if (maestrosResult.status === 'fulfilled') {
+                const maestrosRes = maestrosResult.value
+                const todosUsuarios = maestrosRes.data?.data || maestrosRes.data || []
+                setMaestros(todosUsuarios.filter(u => u.rol === 'maestro' && u.activo))
+            }
         } catch (error) {
             console.error('Error cargando datos:', error)
         } finally {
@@ -52,7 +58,7 @@ export default function Grupos() {
                 grado: grupo.grado?.toString() || '',
                 seccion: grupo.seccion || '',
                 maestro_id: grupo.maestro_id?.toString() || '',
-                ciclo_escolar: grupo.ciclo_escolar || '2025-2026'
+                ciclo_escolar: grupo.ciclo_escolar || '2026-2027'
             })
         } else {
             setEditando(null)
@@ -61,7 +67,7 @@ export default function Grupos() {
                 grado: '',
                 seccion: '',
                 maestro_id: '',
-                ciclo_escolar: '2025-2026'
+                ciclo_escolar: '2026-2027'
             })
         }
         setErrores({})

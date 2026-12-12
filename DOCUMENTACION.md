@@ -165,7 +165,7 @@ El sistema está preparado para operar en tres servicios gratuitos independiente
 
 | Capa | Servicio | Configuración clave |
 | :--- | :--- | :--- |
-| **Frontend** | **Vercel** | Root Directory: `client` · Build: `npm run build` · Output: `dist` · Variable: `VITE_API_URL=https://controlescolar-03t4.onrender.com/api` |
+| **Frontend** | **Vercel** | URL: `https://control-escolar-ecru.vercel.app` · Root Directory: `client` · Build: `npm run build` · Output: `dist` · Variable: `VITE_API_URL=https://controlescolar-03t4.onrender.com/api` |
 | **Backend** | **Render** | Root Directory: `server` · Build: `npm install` · Start: `npm start` · URL: `https://controlescolar-03t4.onrender.com` |
 | **Base de Datos** | **TiDB Cloud Starter** | Compatible con MySQL (puerto `4000`, requiere `DB_SSL=true`) |
 

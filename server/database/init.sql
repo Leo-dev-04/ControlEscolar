@@ -27,13 +27,18 @@ CREATE TABLE IF NOT EXISTS usuarios (
 -- Tabla de Grupos
 CREATE TABLE IF NOT EXISTS grupos (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(50) NOT NULL UNIQUE,
+  nombre VARCHAR(50) NOT NULL,
+  escuela VARCHAR(100) NOT NULL DEFAULT 'Gabino Barreda',
+  grado INT NOT NULL DEFAULT 1,
+  seccion VARCHAR(10) NOT NULL DEFAULT 'A',
+  ciclo_escolar VARCHAR(20) DEFAULT '2026-2027',
   descripcion VARCHAR(255),
-  maestro_id INT NOT NULL,
+  maestro_id INT NULL,
   activo BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (maestro_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (maestro_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+  INDEX idx_escuela (escuela),
   INDEX idx_maestro (maestro_id),
   INDEX idx_activo (activo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
