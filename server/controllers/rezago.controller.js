@@ -11,7 +11,7 @@ exports.getResumen = async (req, res) => {
     try {
         // Obtener la semana más reciente con reportes
         const [semanaRows] = await db.query(`
-      SELECT MAX(semana_inicio) AS ultima_semana FROM reportes_semanales
+      SELECT MAX(fecha_inicio) AS ultima_semana FROM reportes_semanales
     `);
         const ultimaSemana = semanaRows[0]?.ultima_semana;
 
@@ -28,28 +28,27 @@ exports.getResumen = async (req, res) => {
       SELECT
         r.id                    AS reporte_id,
         r.alumno_id,
-        r.semana_inicio,
-        r.semana_fin,
-        r.asistencia_presente,
-        r.asistencia_falta,
-        r.asistencia_retardo,
+        r.fecha_inicio          AS semana_inicio,
+        r.fecha_fin             AS semana_fin,
+        r.total_asistencias     AS asistencia_presente,
+        r.total_faltas          AS asistencia_falta,
+        r.total_retardos        AS asistencia_retardo,
         r.tareas_entregadas,
-        r.tareas_asignadas,
+        r.total_tareas          AS tareas_asignadas,
         r.conducta_verde,
         r.conducta_amarillo,
         r.conducta_rojo,
-        r.observaciones,
-        CONCAT(a.nombre, ' ', a.apellido_paterno, ' ', a.apellido_materno) AS alumno_nombre,
+        r.observaciones_conducta AS observaciones,
+        CONCAT(a.nombre, ' ', a.apellidos) AS alumno_nombre,
         a.nombre,
-        a.apellido_paterno,
-        a.apellido_materno,
-        a.tutor_email,
-        g.nombre AS grupo_nombre
+        a.apellidos,
+        a.parent_email          AS tutor_email,
+        g.nombre                AS grupo_nombre
       FROM reportes_semanales r
       INNER JOIN alumnos a ON r.alumno_id = a.id
       INNER JOIN grupos g ON a.grupo_id = g.id
-      WHERE r.semana_inicio = ?
-      ORDER BY a.apellido_paterno, a.apellido_materno, a.nombre
+      WHERE r.fecha_inicio = ?
+      ORDER BY a.apellidos, a.nombre
     `, [ultimaSemana]);
 
         // Calcular métricas y flags de rezago

@@ -120,7 +120,7 @@ exports.create = async (req, res) => {
     }
 
     if (error.code === 'ER_DUP_ENTRY') {
-      return ApiResponse.error(res, 'Ya existe un alumno con ese email', 400);
+      return ApiResponse.error(res, 'Ya existe un alumno con esos datos únicos', 400);
     }
 
     return ApiResponse.error(res, 'Error creando alumno', 500);

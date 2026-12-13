@@ -47,22 +47,20 @@ CREATE TABLE IF NOT EXISTS grupos (
 CREATE TABLE IF NOT EXISTS alumnos (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(100) NOT NULL,
-  apellido_paterno VARCHAR(50),
-  apellido_materno VARCHAR(50),
-  email VARCHAR(100),
-  matricula VARCHAR(50) UNIQUE,
+  apellidos VARCHAR(100) NOT NULL,
   fecha_nacimiento DATE,
   grupo_id INT NOT NULL,
-  tutor_nombre VARCHAR(100),
-  tutor_email VARCHAR(100),
-  tutor_telefono VARCHAR(20),
+  parent_nombre VARCHAR(100),
+  parent_email VARCHAR(100),
+  parent_telefono VARCHAR(20),
+  curp VARCHAR(18),
   qr_token VARCHAR(255) UNIQUE NOT NULL,
   activo BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON DELETE CASCADE,
   INDEX idx_grupo (grupo_id),
-  INDEX idx_matricula (matricula),
+  INDEX idx_curp (curp),
   INDEX idx_qr_token (qr_token),
   INDEX idx_activo (activo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -71,16 +69,15 @@ CREATE TABLE IF NOT EXISTS alumnos (
 CREATE TABLE IF NOT EXISTS asistencias (
   id INT AUTO_INCREMENT PRIMARY KEY,
   alumno_id INT NOT NULL,
-  grupo_id INT NOT NULL,
   fecha DATE NOT NULL,
   estado ENUM('presente', 'falta', 'retardo') NOT NULL,
   observaciones TEXT,
+  registrado_por INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
-  FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON DELETE CASCADE,
+  FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL,
   UNIQUE KEY uk_alumno_fecha (alumno_id, fecha),
-  INDEX idx_grupo_fecha (grupo_id, fecha),
   INDEX idx_fecha (fecha)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -92,12 +89,12 @@ CREATE TABLE IF NOT EXISTS tareas (
   descripcion TEXT,
   fecha_asignacion DATE NOT NULL,
   fecha_entrega DATE NOT NULL,
-  creado_por INT NOT NULL,
+  maestro_id INT NULL,
   activo BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON DELETE CASCADE,
-  FOREIGN KEY (creado_por) REFERENCES usuarios(id),
+  FOREIGN KEY (maestro_id) REFERENCES usuarios(id) ON DELETE SET NULL,
   INDEX idx_grupo (grupo_id),
   INDEX idx_fecha_entrega (fecha_entrega),
   INDEX idx_activo (activo)
@@ -108,7 +105,7 @@ CREATE TABLE IF NOT EXISTS entregas_tareas (
   id INT AUTO_INCREMENT PRIMARY KEY,
   tarea_id INT NOT NULL,
   alumno_id INT NOT NULL,
-  entregado BOOLEAN DEFAULT FALSE,
+  entregada BOOLEAN DEFAULT FALSE,
   fecha_entrega DATETIME,
   observaciones TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -116,23 +113,22 @@ CREATE TABLE IF NOT EXISTS entregas_tareas (
   FOREIGN KEY (tarea_id) REFERENCES tareas(id) ON DELETE CASCADE,
   FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
   UNIQUE KEY uk_tarea_alumno (tarea_id, alumno_id),
-  INDEX idx_entregado (entregado)
+  INDEX idx_entregada (entregada)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabla de Conducta (Semáforo)
 CREATE TABLE IF NOT EXISTS conducta (
   id INT AUTO_INCREMENT PRIMARY KEY,
   alumno_id INT NOT NULL,
-  grupo_id INT NOT NULL,
   fecha DATE NOT NULL,
   color ENUM('verde', 'amarillo', 'rojo') NOT NULL,
   observaciones TEXT,
+  registrado_por INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
-  FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON DELETE CASCADE,
+  FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL,
   UNIQUE KEY uk_alumno_fecha (alumno_id, fecha),
-  INDEX idx_grupo_fecha (grupo_id, fecha),
   INDEX idx_fecha (fecha),
   INDEX idx_color (color)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -140,25 +136,23 @@ CREATE TABLE IF NOT EXISTS conducta (
 -- Tabla de Reportes Semanales
 CREATE TABLE IF NOT EXISTS reportes_semanales (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  grupo_id INT NOT NULL,
   alumno_id INT NOT NULL,
-  semana_inicio DATE NOT NULL,
-  semana_fin DATE NOT NULL,
-  asistencia_presente INT DEFAULT 0,
-  asistencia_falta INT DEFAULT 0,
-  asistencia_retardo INT DEFAULT 0,
-  tareas_asignadas INT DEFAULT 0,
+  fecha_inicio DATE NOT NULL,
+  fecha_fin DATE NOT NULL,
+  total_asistencias INT DEFAULT 0,
+  total_faltas INT DEFAULT 0,
+  total_retardos INT DEFAULT 0,
+  total_tareas INT DEFAULT 0,
   tareas_entregadas INT DEFAULT 0,
   conducta_verde INT DEFAULT 0,
   conducta_amarillo INT DEFAULT 0,
   conducta_rojo INT DEFAULT 0,
-  observaciones TEXT,
+  observaciones_conducta TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON DELETE CASCADE,
   FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
-  UNIQUE KEY uk_grupo_alumno_semana (grupo_id, alumno_id, semana_inicio),
-  INDEX idx_semana (semana_inicio, semana_fin)
+  UNIQUE KEY uk_alumno_semana (alumno_id, fecha_inicio),
+  INDEX idx_semana (fecha_inicio, fecha_fin)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabla de Rezago (Alumnos en Riesgo)

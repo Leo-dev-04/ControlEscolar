@@ -340,7 +340,7 @@ class UsuarioService {
     static async obtenerGruposAsignados(maestroId) {
         try {
             const [grupos] = await db.query(
-                'SELECT id, nombre, grado, seccion, turno FROM grupos WHERE maestro_id = ? ORDER BY grado, seccion',
+                'SELECT id, nombre, grado, seccion, escuela, ciclo_escolar FROM grupos WHERE maestro_id = ? ORDER BY grado, seccion',
                 [maestroId]
             );
             return grupos;

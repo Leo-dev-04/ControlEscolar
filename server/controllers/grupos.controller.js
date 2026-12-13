@@ -9,10 +9,15 @@ const gruposController = {
         SELECT 
           g.*,
           u.nombre as maestro_nombre,
-          COUNT(a.id) as total_alumnos
+          COALESCE(ac.total_alumnos, 0) as total_alumnos
         FROM grupos g
         LEFT JOIN usuarios u ON g.maestro_id = u.id
-        LEFT JOIN alumnos a ON g.id = a.grupo_id AND a.activo = TRUE
+        LEFT JOIN (
+          SELECT grupo_id, COUNT(*) as total_alumnos
+          FROM alumnos
+          WHERE activo = TRUE
+          GROUP BY grupo_id
+        ) ac ON g.id = ac.grupo_id
         WHERE g.activo = TRUE
       `;
       const params = [];
@@ -23,7 +28,7 @@ const gruposController = {
         params.push(usuario.id);
       }
 
-      query += ' GROUP BY g.id ORDER BY g.escuela, g.grado, g.seccion';
+      query += ' ORDER BY g.escuela, g.grado, g.seccion';
 
       const [rows] = await db.query(query, params);
       res.json(rows);
@@ -71,6 +76,17 @@ const gruposController = {
 
       const nombreGrupo = `${grado}° ${seccion}`;
 
+      // Evitar duplicados activos en la misma escuela
+      const [existentes] = await db.query(
+        'SELECT id FROM grupos WHERE escuela = ? AND grado = ? AND seccion = ? AND activo = TRUE',
+        [escuela, grado, seccion]
+      );
+      if (existentes.length > 0) {
+        return res.status(400).json({
+          error: `El grupo ${nombreGrupo} ya existe en ${escuela}`
+        });
+      }
+
       const [result] = await db.query(
         `INSERT INTO grupos (nombre, escuela, grado, seccion, maestro_id, ciclo_escolar)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -95,6 +111,17 @@ const gruposController = {
       const { nombre, grado, seccion, maestro_id, ciclo_escolar, escuela } = req.body;
 
       const nombreGrupo = `${grado}° ${seccion}`;
+
+      // Evitar duplicados activos en la misma escuela
+      const [existentes] = await db.query(
+        'SELECT id FROM grupos WHERE escuela = ? AND grado = ? AND seccion = ? AND activo = TRUE',
+        [escuela, grado, seccion]
+      );
+      if (existentes.length > 0) {
+        return res.status(400).json({
+          error: `El grupo ${nombreGrupo} ya existe en ${escuela}`
+        });
+      }
 
       const [result] = await db.query(
         `UPDATE grupos 

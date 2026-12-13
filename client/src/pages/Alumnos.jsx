@@ -87,7 +87,7 @@ export default function Alumnos() {
       const abiertos = {}
       data.forEach(a => { abiertos[`${a.escuela}|${a.grado}°${a.grupo}`] = true })
       setGrupoAbierto(abiertos)
-      const primera = [...new Set(data.map(a => a.escuela || 'Sin escuela'))].sort()[0]
+      const primera = [...new Set(data.map(a => a.escuela || 'Sin escuela'))].sort()[0] || grps[0]?.escuela
       setEscuelaActiva(primera)
     } catch {
       // silent
@@ -158,13 +158,17 @@ export default function Alumnos() {
     ev.preventDefault()
     if (!validar()) return
     setGuardando(true)
+    const payload = {
+      ...form,
+      parent_telefono: form.parent_telefono.replace(/\D/g, '')
+    }
     try {
-      if (editando) await alumnosService.update(editando.id, form)
-      else await alumnosService.create(form)
+      if (editando) await alumnosService.update(editando.id, payload)
+      else await alumnosService.create(payload)
       await cargar()
       cerrarModal()
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Error al guardar.'
+      const msg = err.response?.data?.errors?.[0]?.mensaje || err.response?.data?.message || err.response?.data?.error || 'Error al guardar.'
       alert('⚠️ ' + msg)
     } finally {
       setGuardando(false)

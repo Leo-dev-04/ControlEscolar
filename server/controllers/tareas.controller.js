@@ -96,10 +96,17 @@ const tareasController = {
           DATE_FORMAT(t.fecha_entrega, '%Y-%m-%d') as fecha_entrega,
           t.grupo_id,
           t.maestro_id,
-          COUNT(et.id) as total_alumnos,
-          SUM(CASE WHEN et.entregada = TRUE THEN 1 ELSE 0 END) as total_entregadas
+          COALESCE(ec.total_alumnos, 0) as total_alumnos,
+          COALESCE(ec.total_entregadas, 0) as total_entregadas
         FROM tareas t
-        LEFT JOIN entregas_tareas et ON t.id = et.tarea_id
+        LEFT JOIN (
+          SELECT 
+            tarea_id,
+            COUNT(*) as total_alumnos,
+            SUM(CASE WHEN entregada = TRUE THEN 1 ELSE 0 END) as total_entregadas
+          FROM entregas_tareas
+          GROUP BY tarea_id
+        ) ec ON t.id = ec.tarea_id
         WHERE t.grupo_id = ?
       `;
       const params = [grupo_id];
@@ -109,7 +116,7 @@ const tareasController = {
         params.push(fecha_inicio, fecha_fin);
       }
 
-      query += ' GROUP BY t.id ORDER BY t.fecha_asignacion DESC';
+      query += ' ORDER BY t.fecha_asignacion DESC';
 
       const [rows] = await db.query(query, params);
       return ApiResponse.success(res, rows, 'Tareas obtenidas correctamente');

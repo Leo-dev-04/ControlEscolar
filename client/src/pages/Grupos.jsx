@@ -28,6 +28,7 @@ export default function Grupos() {
     const cargarDatos = async () => {
         try {
             setLoading(true)
+            setErrores(prev => ({ ...prev, carga: '' }))
             const [gruposResult, maestrosResult] = await Promise.allSettled([
                 gruposService.obtenerTodos(),
                 usuariosService.getAll()
@@ -35,6 +36,12 @@ export default function Grupos() {
             if (gruposResult.status === 'fulfilled') {
                 const gruposRes = gruposResult.value
                 setGrupos(gruposRes.data?.data || gruposRes.data || [])
+            } else {
+                const err = gruposResult.reason
+                setErrores(prev => ({
+                    ...prev,
+                    carga: err?.response?.data?.error || err?.response?.data?.message || 'Error al cargar los grupos'
+                }))
             }
             if (maestrosResult.status === 'fulfilled') {
                 const maestrosRes = maestrosResult.value
@@ -43,6 +50,7 @@ export default function Grupos() {
             }
         } catch (error) {
             console.error('Error cargando datos:', error)
+            setErrores(prev => ({ ...prev, carga: 'Error al cargar los datos' }))
         } finally {
             setLoading(false)
         }
@@ -104,7 +112,7 @@ export default function Grupos() {
             setModalAbierto(false)
             cargarDatos()
         } catch (error) {
-            const msg = error.response?.data?.error || error.response?.data?.message || 'Error al guardar el grupo'
+            const msg = error.response?.data?.errors?.[0]?.mensaje || error.response?.data?.error || error.response?.data?.message || 'Error al guardar el grupo'
             setErrores({ general: msg })
         } finally {
             setGuardando(false)
@@ -134,6 +142,13 @@ export default function Grupos() {
                     + Nuevo Grupo
                 </button>
             </div>
+
+            {/* Banner de error al cargar grupos */}
+            {errores.carga && (
+                <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
+                    {errores.carga}
+                </div>
+            )}
 
             {/* Tabs de escuelas */}
             <div className="flex gap-2 mb-6 border-b">
