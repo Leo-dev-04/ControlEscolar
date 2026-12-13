@@ -8,7 +8,7 @@ const db = require('../config/database');
  */
 exports.getAll = async (req, res) => {
   try {
-    const { page = 1, limit = 100 } = req.query;
+    const { page = 1, limit = 500 } = req.query;
     const usuario = req.usuario;
 
     // Si es maestro, filtrar por sus grupos asignados
